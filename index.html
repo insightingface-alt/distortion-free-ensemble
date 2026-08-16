@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Inside one fixed key, a watermarked LLM is a deterministic dynamical system. Four theorems, a toy model, and interactive demos on what 'distortion-free' does and doesn't promise.">
+<meta name="description" content="Inside one fixed key, a watermarked LLM is a deterministic dynamical system. Six small results, a toy model, and interactive demos on where 'distortion-free' ends.">
 <meta property="og:title" content="Distortion-Free Is an Ensemble Statement">
-<meta property="og:description" content="Inside one fixed key, a watermarked LLM is a deterministic dynamical system. Four theorems, a toy model, interactive demos.">
+<meta property="og:description" content="Inside one fixed key, a watermarked LLM is a deterministic dynamical system. Six small results, a toy model, interactive demos.">
 <meta property="og:type" content="article">
 <meta name="twitter:card" content="summary">
 <title>Distortion-Free Is an Ensemble Statement</title>
@@ -63,19 +63,20 @@ a{color:var(--blue)}
 </head>
 <body><div class="wrap">
 
-<div class="kicker">A reply to “Why Watermarking Doesn’t Affect Quality”</div>
+<div class="kicker">Interactive research note · LLM watermarking</div>
 <h1>Distortion-Free Is an Ensemble Statement</h1>
-<p class="sub">Inside one fixed key, a watermarked model is a deterministic dynamical system. Four small theorems, one toy model you can poke at, and a careful account of what they do — and don’t — imply.</p>
-<p class="byline">BluePill (푸른알약) · built in conversation with Claude Fable 5 · August 2026</p>
+<p class="sub">Inside one fixed key, a watermarked model is a deterministic dynamical system. Six small results, one toy model you can poke at, and a careful account of what they do — and don’t — imply.</p>
+<p class="byline">BluePill (푸른알약) · built in conversation with Claude Fable 5 · August 2026 · v1.1</p>
 
 <div class="tldr">
-<b>TL;DR.</b> The explainer is right: per-step token distributions are untouched, and that composes — averaged over keys, a whole watermarked generation is a perfectly ordinary sample. No drift, no bias, no steering. But <b>“distortion-free” quantifies over the ensemble of keys.</b> Every user lives inside one fixed key, where generation is deterministic given the context. For the windowed schemes used in practice, that determinism leaks between repeated contexts: replayed randomness turns similarity into verbatim repetition, the effect is <i>exponentially strongest at exactly the high-entropy forks that carry the watermark</i>, and with one fixed key an entire conversation runs on one functional graph — in our toy model, turn 2 echoed turn 1 verbatim on 45% of its 6-grams <i>with zero quoting</i>. Everything below is proved, simulated, or both.
+<b>TL;DR.</b> The standard story is right: per-step token distributions are untouched, and that composes — averaged over keys, a whole watermarked generation is a perfectly ordinary sample. No drift, no bias, no steering. But <b>“distortion-free” quantifies over the ensemble of keys.</b> Every user lives inside one fixed key, where generation is deterministic given the context. For the windowed schemes used in practice, that determinism leaks between repeated contexts: replayed randomness turns similarity into verbatim repetition, the effect is <i>exponentially strongest at exactly the high-entropy forks that carry the watermark</i>, and with one fixed key an entire conversation runs on one functional graph — in our toy model, turn 2 echoed turn 1 verbatim on 45% of its 6-grams <i>with zero quoting</i>. And schemes that buy diversity back pay an exact price: every bit of injected entropy is a bit of detection evidence spent (Proposition F). Everything below is proved, simulated, or both.
 </div>
 
-<p>Throughout, the decoder is the exponential-race (Aaronson-style) rule: token \(=\arg\min_i E_i/p_i\) with \(E_i=-\ln u_i\), where the uniforms \(u\) come either from fresh dice or from \(\mathrm{PRF}_K(\text{last }k\text{ tokens})\). Same forks, same odds — only the source of the numbers differs. All demos run a small Markov “language model” live in your browser (parameters in section 08); the charts cite offline runs of the same construction.</p>
+<p>LLM watermarking is routinely described as costing nothing: per-step token distributions are provably preserved, so — the standard story goes — watermarked output is just output the model could always have produced. That story is correct, and this note maps where it ends. The guarantee is an <i>ensemble</i> statement, true averaged over watermark keys, while every deployment and every conversation runs inside one fixed key. We prove six small results about that conditional world, verify each in a toy model that runs in your browser, and chart the trade-off surface they imply. That key collisions break strict distortion-freeness has been observed before [7]; this note contributes the exact shared-noise agreement law (Theorem C), the multi-turn attractor phenomenon (§06), and the diversity–evidence exchange rate (Proposition F).</p>
+<p>Throughout, the decoder is the exponential-race (Aaronson-style) rule: token \(=\arg\min_i E_i/p_i\) with \(E_i=-\ln u_i\), where the uniforms \(u\) come either from fresh dice or from \(\mathrm{PRF}_K(\text{last }k\text{ tokens})\). Same forks, same odds — only the source of the numbers differs. All demos run a small Markov “language model” live in your browser (parameters in section 09); the charts cite offline runs of the same construction.</p>
 
 <h2>01 · Same input, same output — every time</h2>
-<p>The explainer opens with: <i>“Ask Claude the same thing twice and you’ll get two different answers.”</i> True with dice. With a fixed key it is false by construction: the seed is a function of key and context, so the same prompt walks the same path, byte for byte. This holds for full-prefix hashing and for windowed hashing alike. Schemes that inject fresh randomness at generation time — e.g., a random offset into a position-indexed key sequence — buy this diversity back; section 07 prices that purchase. Press the button a few times.</p>
+<p>Ask a model the same thing twice and you expect two different answers. True with dice. With a fixed key it is false by construction: the seed is a function of key and context, so the same prompt walks the same path, byte for byte. This holds for full-prefix hashing and for windowed hashing alike. Schemes that inject fresh randomness at generation time — e.g., a random offset into a position-indexed key sequence — buy this diversity back; sections 07–08 price that purchase. Press the button a few times.</p>
 <div class="card">
 <button class="btn" id="a-btn">Regenerate both</button>
 <button class="btn sec" id="a-key">New key</button>
@@ -92,7 +93,7 @@ a{color:var(--blue)}
 <details open><summary>Lemma A (coupling until first recurrence)</summary><div class="thm">
 <p><span class="name">Lemma A.</span> Model an ideal PRF as a random oracle. Then the watermarked sequence and the dice sequence are equal in distribution up to and including the first time \(T_{\mathrm{rec}}\) at which the last-\(k\)-token window repeats a value it has taken before. In particular \(T_{\mathrm{rec}}\) itself has identical law under both processes.</p>
 <p><b>Proof.</b> Induct on steps. Before \(T_{\mathrm{rec}}\), every window queried is new, so the oracle returns i.i.d. uniforms — exactly the dice process’s randomness. The event \(\{T_{\mathrm{rec}}>t\}\) is determined by the tokens so far, hence by the shared randomness. ∎</p>
-<p class="note">Computational version: replace “equal in distribution” with “indistinguishable to any efficient observer,” by PRF security. This is the same ingredient that powers formal undetectability results (Christ–Gunn–Zamir).</p>
+<p class="note">Computational version: replace “equal in distribution” with “indistinguishable to any efficient observer,” by PRF security. This is the same ingredient that powers formal undetectability results (Christ–Gunn–Zamir [3]).</p>
 </div></details>
 <div class="card">
 <div id="chart-tcoll"></div>
@@ -115,11 +116,11 @@ a{color:var(--blue)}
 <div class="pane tokens scroll" id="b-text"></div>
 <p class="status">Offline runs, same construction: at a larger state space the door is reached later but the destination is the same — 30/30 demo worlds locked by step 1,200 (median 299); in the “smooth” regime below, 87–100% of runs ended in a permanent cycle while dice runs never did, with final distinct-3-gram ratio 0.26 vs 0.999.</p>
 <div id="chart-curve" style="margin-top:10px"></div>
-<p class="chartcap">Distinct 3-gram ratio vs. length (offline, smooth regime, α=2.0, N=30). Dice stays at ~1.0; fixed key decays monotonically — the collision surface grows with everything already written, so this worsens with length. The green curve previews section 07: skipping the watermark on repeated windows (SynthID-style) restores the baseline, at a price.</p>
+<p class="chartcap">Distinct 3-gram ratio vs. length (offline, smooth regime, α=2.0, N=30). Dice stays at ~1.0; fixed key decays monotonically — the collision surface grows with everything already written, so this worsens with length. The green curve previews section 08: skipping the watermark on repeated windows (SynthID-style) restores the baseline, at a price.</p>
 </div>
 
 <h2>04 · Replayed dice agree — exactly this often</h2>
-<p>Real models condition on the whole prefix, so a revisited window usually brings a <i>similar</i> distribution, not an identical one. How often do shared numbers pick the same token from two nearby distributions? For the exponential-race decoder this has a closed form — and it is the quantitative heart of the whole page.</p>
+<p>Real models condition on the whole prefix, so a revisited window usually brings a <i>similar</i> distribution, not an identical one. How often do shared numbers pick the same token from two nearby distributions? For the exponential-race decoder this has a closed form — and it is the quantitative heart of the whole note.</p>
 <details open><summary>Theorem C (shared-noise agreement) — statement, proof, verification</summary><div class="thm">
 <p><span class="name">Theorem C.</span> Let \(D(p,E)=\arg\min_i E_i/p_i\) with shared \(E_i\sim\mathrm{Exp}(1)\) i.i.d. For any distributions \(p,q\) on the same support,</p>
 \[\Pr[D(p,E)=D(q,E)=j]\;=\;\frac{1}{\,1+\sum_{i\ne j}\max\!\big(\tfrac{p_i}{p_j},\tfrac{q_i}{q_j}\big)}\]
@@ -138,7 +139,7 @@ a{color:var(--blue)}
 <h2>05 · The irony: watermark capacity = locking amplification</h2>
 <p>What would dice have done at a revisited fork? Repeat by coincidence, with probability \(\sum_i p_i q_i\) — which at \(p=q\) equals \(\sum_i p_i^2 = 2^{-H_2(p)}\), the collision entropy. So the amplification factor of key-replay over dice is</p>
 \[\frac{\Pr[\text{repeat}\mid\text{key}]}{\Pr[\text{repeat}\mid\text{dice}]}\;\ge\;\frac{1-\varepsilon}{1+\varepsilon}\cdot 2^{\,H_2(p)}\]
-<p>— <b>exponential in exactly the entropy the explainer’s section 03 celebrates as watermark capacity.</b> The forks that carry the signal are exactly the forks where replay hurts most. Proofreading and extraction were never at risk from either effect; free prose is the load-bearing case for both.</p>
+<p>— <b>exponential in exactly the entropy that gives the watermark its capacity.</b> The forks that carry the signal are exactly the forks where replay hurts most. Proofreading and extraction were never at risk from either effect; free prose is the load-bearing case for both.</p>
 <div class="card">
 <div id="chart-repeat"></div>
 <p class="chartcap">Measured repeat probability at window collisions (offline, smooth regime, N=30). Dice matches the \(\sum p_ip_i'\!\approx\!2^{-H_2}\) baseline (0.133 / 0.047 vs. theory 0.15 / 0.067); the fixed key sits at 0.997–0.998. At the high-entropy setting that is a ~21× amplification; the forks’ \(H_2\approx 3.9\) bits predicts ~15× before the \(\varepsilon\)-correction.</p>
@@ -163,14 +164,29 @@ a{color:var(--blue)}
 <p><span class="name">Proposition E.</span> If turns use independent keys, cross-turn seeds are independent, so Lemma A’s coupling applies across the boundary and the echo vanishes (measured: 0.000). The price is paid at detection time: the detector must know or search the per-turn key schedule, and each turn’s evidence no longer pools under one key.</p>
 </div></details>
 
-<h2>07 · What this page does <i>not</i> claim</h2>
-<p>The ensemble theorem is intact and verified here: across 3,000 random keys, the first-token distribution matched the model’s (total-variation gap 0.018–0.020, vs. 0.027–0.030 for equally many true-dice samples — both are sampling noise). Three natural objections — “steering off the globally optimal path,” “coherence loss,” “a hidden statistical pattern regularizing outputs” — <b>do not survive</b>: per-step preservation composes into whole-sequence preservation by the chain rule, sampling has no “optimal path” to leave, and a key-free visible pattern would contradict undetectability (anyone could detect and scrub it). Nothing here refutes the explainer: its per-step story is correct and its charts are honest.</p>
+<h2>07 · The exchange rate: diversity costs evidence</h2>
+<p>Sections 01–06 price the fixed-key corner. What about schemes that buy regeneration diversity back by injecting fresh randomness at generation time — a random offset into a key sequence [4], per-turn keys (§06), or any scheme of the form \(y=g(K,x,\rho)\) with \(\rho\) drawn fresh from \(n\) possibilities and unknown to the detector? The exchange rate is exact, and it is the general law behind every mitigation cost in section 08.</p>
+<details open><summary>Proposition F (diversity–evidence exchange) — statement, proof, verification</summary><div class="thm">
+<p><span class="name">Proposition F.</span> Let \(y=g(K,x,\rho)\) with \(\rho\) uniform on \([n]\); the detector knows \(K\) but not \(\rho\).</p>
+<p><b>(F1) Diversity cap.</b> Given \((K,x)\), \(y\) is a function of \(\rho\), so \(H(Y\mid K,X)\le\log_2 n\) bits, and two independent regenerations collide with probability \(\ge 1/n\). \(n=1\) is section 01’s determinism.</p>
+<p><b>(F2) Evidence toll.</b> The optimal text-only detector’s likelihood ratio is the mixture \(\mathrm{LR}(y)=\tfrac1n\sum_\rho L_\rho(y)\), \(L_\rho\) the per-alignment likelihood ratio. (i) <i>Validity:</i> \(\mathbb E_{H_0}[\mathrm{LR}]=1\), so by Markov \(\Pr_{H_0}[\mathrm{LR}\ge 1/\alpha]\le\alpha\) at every \(n\). (ii) <i>Toll:</i> \(\mathrm{LR}\ge L_{\rho^*}/n\), so level-\(\alpha\) detection needs \(\ln L_{\rho^*}\ge\ln n+\ln(1/\alpha)\). (iii) <i>Necessity:</i> when wrong alignments stay null-calibrated and concentrate, \(\mathrm{LR}=(L_{\rho^*}+(n-1)(1+o(1)))/n\), so the toll is required up to constants.</p>
+<p><b>Proof.</b> F1 is data processing. F2(i): each \(L_\rho\) has \(\mathbb E_{H_0}=1\) by definition; apply Markov. F2(ii): keep only the true term of the sum. F2(iii): concentration of the null terms. ∎</p>
+<p><span class="name">Corollary.</span> With per-token evidence rate \(r\), the minimum detectable length is \(T^*\approx(\ln n+\ln(1/\alpha))/r\) — <b>linear in the injected diversity bits.</b></p>
+<p>Verified in the toy (\(n\) candidate keys, position-indexed seeds, exponential-race decoder; FPR \(10^{-3}\), power 90%):</p>
+<table><tr><th>injected bits \(\log_2 n\)</th><td class="num">0</td><td class="num">2</td><td class="num">4</td><td class="num">6</td><td class="num">8</td><td class="num">10</td><td class="num">12</td></tr>
+<tr><th>\(T^*\) (tokens)</th><td class="num">7</td><td class="num">8</td><td class="num">9</td><td class="num">11</td><td class="num">13</td><td class="num">14</td><td class="num">15</td></tr></table>
+<p class="note">Fit: \(T^*=1.03\ln n+6.7\), max residual 0.57 tokens — and the same constant reproduces the intercept, \(1.03\cdot\ln(1/\alpha)=7.1\): one constant fits slope and intercept together. Diversity side: distinct outputs across 400 regenerations matched the occupancy formula \(n(1-(1-1/n)^R)\) (e.g. \(n=256\): 200 measured vs 202.5 expected). Script: <code>propF.py</code> in the repository.</p>
+<p>In words: every bit of entropy returned to the user as diversity is a bit of evidence the detector must first spend to locate the alignment — or be told out of band. This is not a flaw of any particular scheme; it is the exchange rate itself.</p>
+</div></details>
+
+<h2>08 · What this note does <i>not</i> claim</h2>
+<p>The ensemble theorem is intact and verified here: across 3,000 random keys, the first-token distribution matched the model’s (total-variation gap 0.018–0.020, vs. 0.027–0.030 for equally many true-dice samples — both are sampling noise). Three natural objections — “steering off the globally optimal path,” “coherence loss,” “a hidden statistical pattern regularizing outputs” — <b>do not survive</b>: per-step preservation composes into whole-sequence preservation by the chain rule, sampling has no “optimal path” to leave, and a key-free visible pattern would contradict undetectability (anyone could detect and scrub it). Nothing here refutes the standard per-step story: it is correct.</p>
 <p>What changes is the quantifier. Every result above lives <i>inside</i> a fixed key — the conditional world a user actually inhabits — and concerns windowed schemes, which is what deployed systems use: full-prefix hashing avoids within-generation collisions but makes detection brittle (one early edit desynchronizes every later seed), so real schemes hash a bounded window <i>for</i> robustness, and the window is precisely the collision surface. Window length is a dial trading edit-robustness against replay distortion.</p>
 <p>Honest limits of the toy: magnitudes do not transfer to real LLMs. Our “smooth” regime hard-codes \(\varepsilon\!\le\!0.15\); a real model’s \(\varepsilon\) at a revisited window varies enormously, and Theorem C only promises locking <i>where \(\varepsilon\) is small</i> — plausibly templates, lists, code boilerplate, formulaic prose. Where that happens in real models is an empirical question, not a mathematical one. Our toy also under-counts natural language’s collision surface (function-word \(k\)-grams repeat constantly), which cuts both ways: baseline collision rates and mitigation costs are both understated here. And repetition damages detection too — replayed windows contribute duplicated, non-independent evidence — which is partly why production schemes already defend against it.</p>
-<p>Those defenses are the final exhibit: <b>every one of them pays.</b> Repeated-context skipping (SynthID-style) restored our baseline exactly (distinct-3 back to 0.999) at 2% unwatermarked steps in-toy — more in real text. Per-turn key rotation zeroed the echo but multiplies detection’s key search — and it is not hypothetical: position-indexed key sequences with a random offset per generation (Kuditipudi et al.) sidestep content-keyed collisions and restore inter-generation diversity, priced as a finite key budget (distortion-freeness holds only up to a total generation budget, after which the sequence wraps and reuse returns) and a heavier, alignment-based detector. The general form of the dial: inter-generation diversity equals exactly the generation-time entropy the key does not determine — and every bit of it is a bit the detector must search or be told. Entropy pooling (Christ–Gunn–Zamir) restores cross-request diversity by spending gathered entropy before going pseudorandom. The existence of these countermeasures in the literature is itself the concession: the pressure point is real. The honest summary is not “watermarking costs quality” — it is that <b>{detectability, edit-robustness, inter-generation diversity, practical distortion-freeness} form a trade-off set, and no scheme maxes all four.</b> “Zero quality loss” prices only the first axis of a four-axis object.</p>
+<p>Those defenses are the final exhibit: <b>every one of them pays.</b> Repeated-context skipping (SynthID-style [5]) restored our baseline exactly (distinct-3 back to 0.999) at 2% unwatermarked steps in-toy — more in real text. Per-turn key rotation zeroed the echo but multiplies detection’s key search — and it is not hypothetical: position-indexed key sequences with a random offset per generation (Kuditipudi et al. [4]) sidestep content-keyed collisions and restore inter-generation diversity, priced as a finite key budget (distortion-freeness holds only up to a total generation budget, after which the sequence wraps and reuse returns) and a heavier, alignment-based detector — the exchange rate section 07 proves in general. Entropy pooling (Christ–Gunn–Zamir [3]) restores cross-request diversity by spending gathered entropy before going pseudorandom. The existence of these countermeasures in the literature is itself the concession: the pressure point is real. The honest summary is not “watermarking costs quality” — it is that <b>{detectability, edit-robustness, inter-generation diversity, practical distortion-freeness} form a trade-off set, and no scheme maxes all four.</b> “Zero quality loss” prices only the first axis of a four-axis object.</p>
 
-<h2>08 · Reproducibility</h2>
-<p class="note">In-page demos: order-3 / windowed toy Markov models (hard regime V=40, S=6, α=0.7, k=m=3; smooth regime V=200, S=20, α=2.0, k=2, distribution = 0.85·f(last 2) + 0.15·g(last 5)), exponential-race decoder, PRF = string-hash → sfc32 (the offline runs use BLAKE2b → PCG64; behavior is qualitatively identical and all charted numbers come from the offline runs, N=30–300). Tokens are rendered as pseudo-words for readability. The full Python simulation:</p>
+<h2>09 · Reproducibility</h2>
+<p class="note">In-page demos: order-3 / windowed toy Markov models (hard regime V=40, S=6, α=0.7, k=m=3; smooth regime V=200, S=20, α=2.0, k=2, distribution = 0.85·f(last 2) + 0.15·g(last 5)), exponential-race decoder, PRF = string-hash → sfc32 (the offline runs use BLAKE2b → PCG64; behavior is qualitatively identical and all charted numbers come from the offline runs, N=30–300). Tokens are rendered as pseudo-words for readability. Proposition F’s verification script is <code>propF.py</code> in the repository. The full Python simulation:</p>
 <details><summary>sim.py (offline experiments)</summary><div><pre>&quot;&quot;&quot;
 Toy autoregressive model + distortion-free (Aaronson/Gumbel-style) watermark.
 Question: does windowed hash seeding (seed = PRF(key, last-k tokens)) create
@@ -430,7 +446,35 @@ if __name__ == &quot;__main__&quot;:
         json.dump(out, f, indent=1)
     print(&quot;TOTAL&quot;, time.time()-t0)
 </pre></div></details>
-<p class="note">Written by BluePill (푸른알약) with Claude Fable 5 (Anthropic), August 2026, in response to the interactive explainer “Why Watermarking Doesn’t Affect Quality.” Errors are ours; corrections welcome.</p>
+
+<h2>References</h2>
+<p class="note" style="font-size:.86rem">
+[1] S. Aaronson. Watermarking of large language models. In “My AI Safety Lecture for UT Effective Altruism,” 2022. <a href="https://scottaaronson.blog/?p=6823">scottaaronson.blog/?p=6823</a><br>
+[2] J. Kirchenbauer, J. Geiping, Y. Wen, J. Katz, I. Miers, T. Goldstein. A Watermark for Large Language Models. ICML 2023. <a href="https://arxiv.org/abs/2301.10226">arXiv:2301.10226</a><br>
+[3] M. Christ, S. Gunn, O. Zamir. Undetectable Watermarks for Language Models. 2023. <a href="https://arxiv.org/abs/2306.09194">arXiv:2306.09194</a><br>
+[4] R. Kuditipudi, J. Thickstun, T. Hashimoto, P. Liang. Robust Distortion-free Watermarks for Language Models. TMLR 2024. <a href="https://arxiv.org/abs/2307.15593">arXiv:2307.15593</a><br>
+[5] S. Dathathri et al. Scalable watermarking for identifying large language model outputs (SynthID-Text). Nature 634, 2024.<br>
+[6] H. Zhang, B. L. Edelman, D. Francati, D. Venturi, G. Ateniese, B. Barak. Watermarks in the Sand: Impossibility of Strong Watermarking for Generative Models. ICML 2024. <a href="https://arxiv.org/abs/2311.04378">arXiv:2311.04378</a><br>
+[7] Y. Wu, R. Chen, Z. Hu, Y. Chen, J. Guo, H. Zhang, H. Huang. Distortion-free watermarks are not truly distortion-free under watermark key collisions. 2024. <a href="https://arxiv.org/abs/2406.02603">arXiv:2406.02603</a><br>
+[8] Thariq (@trq212). “Why Watermarking Doesn’t Affect Quality.” Interactive explainer shared on X, August 2026 — the origin of this note.
+</p>
+
+<h2>How to cite</h2>
+<pre>@misc{bluepill2026ensemble,
+  author = {BluePill (푸른알약)},
+  title  = {Distortion-Free Is an Ensemble Statement:
+            Fixed-Key Dynamics of LLM Watermarking},
+  year   = {2026},
+  url    = {https://insightingface-alt.github.io/distortion-free-ensemble/},
+  note   = {Interactive research note, v1.1. Written in conversation with
+            Claude Fable 5 (Anthropic). DOI: forthcoming via Zenodo.}
+}</pre>
+
+<h2>Changelog</h2>
+<p class="note">v1.0 (2026-08-16) — first published, as a reply to [8].<br>
+v1.1 (2026-08-17) — reframed as an independent research note; added Proposition F (the diversity–evidence exchange rate) with verification; added references, related work [7], and the citation block.</p>
+
+<p class="note">Written by BluePill (푸른알약) with Claude Fable 5 (Anthropic), August 2026. This note began as a response to the interactive explainer “Why Watermarking Doesn’t Affect Quality” [8]. Errors are ours; corrections welcome — open an issue on the repository.</p>
 
 </div>
 <script>
