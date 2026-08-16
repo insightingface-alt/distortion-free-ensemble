@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Inside one fixed key, a watermarked LLM is a deterministic dynamical system. Four theorems, a toy model, and interactive demos on what 'distortion-free' does and doesn't promise.">
+<meta property="og:title" content="Distortion-Free Is an Ensemble Statement">
+<meta property="og:description" content="Inside one fixed key, a watermarked LLM is a deterministic dynamical system. Four theorems, a toy model, interactive demos.">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary">
+<title>Distortion-Free Is an Ensemble Statement</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
+<style>
+:root{--ink:#1c1a17;--soft:#6b6459;--bg:#faf8f4;--card:#ffffff;--line:#e7e2d9;
+--amber:#d97706;--amberbg:#fbe8cd;--blue:#39648f;--bluebg:#e3ecf5;--green:#3e7d55;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:28px 18px 80px}
+h1{font-size:1.9rem;line-height:1.2;margin:.2em 0 .3em}
+h2{font-size:1.25rem;margin:2.6em 0 .4em}
+.kicker{color:var(--amber);font-weight:700;letter-spacing:.12em;font-size:.75rem;text-transform:uppercase}
+.sub{color:var(--soft);font-size:1.02rem;margin:.2em 0 1.2em}
+.byline{color:var(--soft);font-size:.85rem;margin-bottom:2em}
+.tldr{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:10px;padding:16px 18px;margin:1.4em 0}
+.tldr b{color:var(--amber)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:1.1em 0}
+.btn{background:var(--ink);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-size:.92rem;cursor:pointer;margin:4px 6px 4px 0}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.on{background:var(--amber)}
+.tokens{font-family:var(--mono);font-size:.8rem;line-height:1.9;word-break:break-word}
+.tokens .w{padding:1px 2px;border-radius:3px}
+.tokens .hit{background:var(--amberbg);color:#8a4a00}
+.tokens .first{border-bottom:2px dotted var(--amber)}
+.cols{display:flex;gap:12px;flex-wrap:wrap}
+.cols>div{flex:1 1 280px}
+.lbl{font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+.lbl.dice{color:var(--blue)}.lbl.key{color:var(--amber)}
+.pane{background:#fcfbf8;border:1px solid var(--line);border-radius:8px;padding:10px;min-height:88px}
+.badge{display:inline-block;font-size:.75rem;border-radius:20px;padding:2px 10px;margin-left:6px}
+.badge.same{background:var(--amberbg);color:#8a4a00}.badge.diff{background:var(--bluebg);color:var(--blue)}
+.status{font-size:.88rem;color:var(--soft);margin-top:8px}
+.scroll{max-height:190px;overflow-y:auto}
+svg{width:100%;height:auto;display:block}
+.chartcap{font-size:.8rem;color:var(--soft);margin-top:6px}
+details{margin:.9em 0;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+summary{cursor:pointer;padding:11px 14px;font-weight:600;font-size:.95rem}
+details>div{padding:2px 16px 14px;border-top:1px solid var(--line)}
+.thm{font-size:.95rem}
+.thm .name{font-weight:700;color:var(--amber)}
+table{border-collapse:collapse;font-size:.85rem;margin:.6em 0}
+td,th{border:1px solid var(--line);padding:5px 10px;text-align:right}
+th{background:#f4f1ea}
+code,pre{font-family:var(--mono);font-size:.8rem}
+pre{overflow-x:auto;background:#f6f4ef;border-radius:8px;padding:12px}
+.note{font-size:.86rem;color:var(--soft)}
+.rule{border:0;border-top:1px solid var(--line);margin:2.4em 0}
+a{color:var(--blue)}
+.num{font-family:var(--mono)}
+</style>
+</head>
+<body><div class="wrap">
+
+<div class="kicker">A reply to “Why Watermarking Doesn’t Affect Quality”</div>
+<h1>Distortion-Free Is an Ensemble Statement</h1>
+<p class="sub">Inside one fixed key, a watermarked model is a deterministic dynamical system. Four small theorems, one toy model you can poke at, and a careful account of what they do — and don’t — imply.</p>
+<p class="byline">BluePill (푸른알약) · built in conversation with Claude Fable 5 · August 2026</p>
+
+<div class="tldr">
+<b>TL;DR.</b> The explainer is right: per-step token distributions are untouched, and that composes — averaged over keys, a whole watermarked generation is a perfectly ordinary sample. No drift, no bias, no steering. But <b>“distortion-free” quantifies over the ensemble of keys.</b> Every user lives inside one fixed key, where generation is deterministic given the context. For the windowed schemes used in practice, that determinism leaks between repeated contexts: replayed randomness turns similarity into verbatim repetition, the effect is <i>exponentially strongest at exactly the high-entropy forks that carry the watermark</i>, and with one fixed key an entire conversation runs on one functional graph — in our toy model, turn 2 echoed turn 1 verbatim on 45% of its 6-grams <i>with zero quoting</i>. Everything below is proved, simulated, or both.
+</div>
+
+<p>This page is a response, not a rebuttal. My first objection to the explainer — “the hash steers the model off its optimal path” — was <b>wrong</b>, and section 07 records it in full. What survived scrutiny turned out to be sharper than the original claim. Throughout, the decoder is the exponential-race (Aaronson-style) rule: token \(=\arg\min_i E_i/p_i\) with \(E_i=-\ln u_i\), where the uniforms \(u\) come either from fresh dice or from \(\mathrm{PRF}_K(\text{last }k\text{ tokens})\). Same forks, same odds — only the source of the numbers differs. All demos run a small Markov “language model” live in your browser (parameters in section 08); the charts cite offline runs of the same construction.</p>
+
+<h2>01 · Same input, same output — every time</h2>
+<p>The explainer opens with: <i>“Ask Claude the same thing twice and you’ll get two different answers.”</i> True with dice. With a fixed key it is false by construction: the seed is a function of key and context, so the same prompt walks the same path, byte for byte. This holds for full-prefix hashing and for windowed hashing alike. Schemes that inject fresh randomness at generation time — e.g., a random offset into a position-indexed key sequence — buy this diversity back; section 07 prices that purchase. Press the button a few times.</p>
+<div class="card">
+<button class="btn" id="a-btn">Regenerate both</button>
+<button class="btn sec" id="a-key">New key</button>
+<span class="status" id="a-count"></span>
+<div class="cols" style="margin-top:10px">
+<div><div class="lbl dice">🎲 fresh dice <span class="badge" id="a-bd"></span></div><div class="pane tokens" id="a-dice"></div></div>
+<div><div class="lbl key">🔑 fixed key <span class="badge" id="a-bk"></span></div><div class="pane tokens" id="a-keyout"></div></div>
+</div>
+<p class="status">Both columns face identical forks with identical odds. The dice column re-rolls; the key column re-derives — and re-derivation has one answer. Regeneration diversity is exactly zero, which is why any pipeline that samples \(k\) times and aggregates — self-consistency, best-of-\(n\), Tree-of-Thought — collapses to \(k\) copies of one sample under a naive fixed-key scheme. Single-sample quality: untouched. Pipeline quality: real loss, invisible to the per-step view.</p>
+</div>
+
+<h2>02 · Borrowed time: the coupling lemma</h2>
+<p>How can determinism coexist with “the distribution is preserved”? Because until the generation revisits a seed window, the pseudo-random numbers are all fresh — indistinguishable from dice. The watermarked process runs on borrowed randomness, and the loan is called the moment a \(k\)-gram recurs.</p>
+<details open><summary>Lemma A (coupling until first recurrence)</summary><div class="thm">
+<p><span class="name">Lemma A.</span> Model an ideal PRF as a random oracle. Then the watermarked sequence and the dice sequence are equal in distribution up to and including the first time \(T_{\mathrm{rec}}\) at which the last-\(k\)-token window repeats a value it has taken before. In particular \(T_{\mathrm{rec}}\) itself has identical law under both processes.</p>
+<p><b>Proof.</b> Induct on steps. Before \(T_{\mathrm{rec}}\), every window queried is new, so the oracle returns i.i.d. uniforms — exactly the dice process’s randomness. The event \(\{T_{\mathrm{rec}}>t\}\) is determined by the tokens so far, hence by the shared randomness. ∎</p>
+<p class="note">Computational version: replace “equal in distribution” with “indistinguishable to any efficient observer,” by PRF security. This is the same ingredient that powers formal undetectability results (Christ–Gunn–Zamir).</p>
+</div></details>
+<div class="card">
+<div id="chart-tcoll"></div>
+<p class="chartcap">Empirical CDF of the first window-recurrence time, hard regime, N=300 runs each (offline runs, V=60, S=8, α=0.5). The two curves must coincide — and do: KS statistic 0.050 (5% critical value 0.111); 0.033–0.050 across three configurations. <b>The watermark does not change <i>when</i> recurrence happens. It changes what happens after.</b></p>
+</div>
+
+<h2>03 · The first collision is a one-way door</h2>
+<p>Consider the regime where the model’s conditional distribution is determined by its last \(m\le k\) tokens (a toy stand-in for any moment where local context nearly fixes the distribution). With dice, a revisited window is a non-event: the model re-rolls and moves on. With a fixed key, a revisited window replays its numbers into the same distribution — same choice, which recreates the next window too, and the sequence retraces its own past forever.</p>
+<details><summary>Theorem B (lock-in) — statement and proof</summary><div class="thm">
+<p><span class="name">Theorem B.</span> If \(P(\cdot\mid w_{&lt;t})\) depends only on the last \(m\le k\) tokens, then under a fixed key the next token is a deterministic function \(F_K:\Sigma^k\to\Sigma\) of the current window. At \(T_{\mathrm{rec}}\) the window equals an earlier window; by induction the entire continuation equals the earlier continuation, so the sequence is eventually periodic — from the <i>first</i> recurrence, with probability 1. Under dice, recurrence is not absorbing: the continuation resamples independently (repeat probability \(\sum_i p_i^2 &lt; 1\)).</p>
+<p><b>Proof.</b> Determinism: distribution and uniforms are both functions of the window. Periodicity: if \(s_{t}=s_{\tau}\) then \(w_{t+1}=F_K(s_t)=F_K(s_\tau)=w_{\tau+1}\), hence \(s_{t+1}=s_{\tau+1}\); induct. ∎</p>
+<p class="note">With Lemma A this splits cleanly: <i>when</i> the door is reached is a property of the base model (a birthday-type recurrence question, untouched by the watermark); <i>that it is a one-way door</i> is the watermark’s contribution.</p>
+</div></details>
+<div class="card">
+<button class="btn" id="b-btn">Generate 1,200 tokens</button>
+<button class="btn sec" id="b-world">New world</button>
+<span class="status" id="b-status"></span>
+<div id="chart-lock" style="margin-top:8px"></div>
+<div class="lbl key" style="margin-top:10px">🔑 fixed-key text around the lock <span class="note">(dotted = first pass, amber = the replay)</span></div>
+<div class="pane tokens scroll" id="b-text"></div>
+<p class="status">Offline runs, same construction: at a larger state space the door is reached later but the destination is the same — 30/30 demo worlds locked by step 1,200 (median 299); in the “smooth” regime below, 87–100% of runs ended in a permanent cycle while dice runs never did, with final distinct-3-gram ratio 0.26 vs 0.999.</p>
+<div id="chart-curve" style="margin-top:10px"></div>
+<p class="chartcap">Distinct 3-gram ratio vs. length (offline, smooth regime, α=2.0, N=30). Dice stays at ~1.0; fixed key decays monotonically — the collision surface grows with everything already written, so this worsens with length. The green curve previews section 07: skipping the watermark on repeated windows (SynthID-style) restores the baseline, at a price.</p>
+</div>
+
+<h2>04 · Replayed dice agree — exactly this often</h2>
+<p>Real models condition on the whole prefix, so a revisited window usually brings a <i>similar</i> distribution, not an identical one. How often do shared numbers pick the same token from two nearby distributions? For the exponential-race decoder this has a closed form — and it is the quantitative heart of the whole page.</p>
+<details open><summary>Theorem C (shared-noise agreement) — statement, proof, verification</summary><div class="thm">
+<p><span class="name">Theorem C.</span> Let \(D(p,E)=\arg\min_i E_i/p_i\) with shared \(E_i\sim\mathrm{Exp}(1)\) i.i.d. For any distributions \(p,q\) on the same support,</p>
+\[\Pr[D(p,E)=D(q,E)=j]\;=\;\frac{1}{\,1+\sum_{i\ne j}\max\!\big(\tfrac{p_i}{p_j},\tfrac{q_i}{q_j}\big)}\]
+<p><b>Proof.</b> Both pick \(j\) iff \(E_i \ge E_j\cdot\max(p_i/p_j,\,q_i/q_j)\) for all \(i\ne j\). Condition on \(E_j=e\) and integrate: \(\int_0^\infty e^{-e}\prod_{i\ne j}e^{-e\,m_i}\,de=\big(1+\sum_{i\ne j}m_i\big)^{-1}\). ∎</p>
+<p><span class="name">Corollary.</span> Using \(m_i\le \max(p_i,q_i)/\min(p_j,q_j)\) and \(\sum_i\max(p_i,q_i)=1+\varepsilon\) where \(\varepsilon=d_{TV}(p,q)\):</p>
+\[\Pr[\text{agree}]\;\ge\;\frac{1-\varepsilon}{1+\varepsilon},\qquad \Pr[\text{disagree}]\;\le\;\frac{2\varepsilon}{1+\varepsilon}.\]
+<p>Monte-Carlo check of the exact formula (200k shared draws per row):</p>
+<table><tr><th>\(d_{TV}(p,q)\)</th><th>formula</th><th>Monte-Carlo</th></tr>
+<tr><td class="num">0.049</td><td class="num">0.9257</td><td class="num">0.9255</td></tr>
+<tr><td class="num">0.110</td><td class="num">0.8304</td><td class="num">0.8297</td></tr>
+<tr><td class="num">0.149</td><td class="num">0.8069</td><td class="num">0.8079</td></tr>
+<tr><td class="num">0.791</td><td class="num">0.1828</td><td class="num">0.1826</td></tr></table>
+<p class="note">So “similar context ⇒ near-certain identical continuation” is not a heuristic; it is \((1-\varepsilon)/(1+\varepsilon)\). Where the surrounding context barely moves the local distribution (\(\varepsilon\) small — templates, lists, boilerplate), replayed windows lock.</p>
+</div></details>
+
+<h2>05 · The irony: watermark capacity = locking amplification</h2>
+<p>What would dice have done at a revisited fork? Repeat by coincidence, with probability \(\sum_i p_i q_i\) — which at \(p=q\) equals \(\sum_i p_i^2 = 2^{-H_2(p)}\), the collision entropy. So the amplification factor of key-replay over dice is</p>
+\[\frac{\Pr[\text{repeat}\mid\text{key}]}{\Pr[\text{repeat}\mid\text{dice}]}\;\ge\;\frac{1-\varepsilon}{1+\varepsilon}\cdot 2^{\,H_2(p)}\]
+<p>— <b>exponential in exactly the entropy the explainer’s section 03 celebrates as watermark capacity.</b> The forks that carry the signal are exactly the forks where replay hurts most. Proofreading and extraction were never at risk from either effect; free prose is the load-bearing case for both.</p>
+<div class="card">
+<div id="chart-repeat"></div>
+<p class="chartcap">Measured repeat probability at window collisions (offline, smooth regime, N=30). Dice matches the \(\sum p_ip_i'\!\approx\!2^{-H_2}\) baseline (0.133 / 0.047 vs. theory 0.15 / 0.067); the fixed key sits at 0.997–0.998. At the high-entropy setting that is a ~21× amplification; the forks’ \(H_2\approx 3.9\) bits predicts ~15× before the \(\varepsilon\)-correction.</p>
+</div>
+
+<h2>06 · One key, one functional graph: the multi-turn echo</h2>
+<p>Here is the result that surprised us. We expected cross-turn contamination to need a lexical bridge — turn 2 quoting turn 1, re-triggering its seeds. So we ran the control: no quoting at all. It made no difference.</p>
+<div class="card">
+<div>
+<button class="btn on" id="c-fixed">Fixed key</button>
+<button class="btn sec" id="c-perturn">New key each turn</button>
+<button class="btn sec" id="c-dice">True dice</button>
+<button class="btn sec" id="c-world">New world</button>
+</div>
+<div class="lbl" style="margin-top:10px">Turn 1</div>
+<div class="pane tokens scroll" id="c-t1"></div>
+<div class="lbl" style="margin-top:10px">Turn 2 <span class="note">(amber = verbatim ≥5-gram from turn 1)</span> <span class="badge same" id="c-cov"></span></div>
+<div class="pane tokens scroll" id="c-t2"></div>
+<p class="status">The mechanism: a fixed key and a model define <i>one</i> functional graph over contexts. Turn 2 doesn’t resemble turn 1 because it references it; it resembles it because both trajectories fall into the same key-specific attractors. Offline numbers (N=30, 400-token turns, 6-grams): coverage 45.5% with quoting, <b>45.1% without</b>, 0.0% with per-turn keys, 0.0% with dice.</p>
+</div>
+<details><summary>Proposition E (key rotation) — and its price</summary><div class="thm">
+<p><span class="name">Proposition E.</span> If turns use independent keys, cross-turn seeds are independent, so Lemma A’s coupling applies across the boundary and the echo vanishes (measured: 0.000). The price is paid at detection time: the detector must know or search the per-turn key schedule, and each turn’s evidence no longer pools under one key.</p>
+</div></details>
+
+<h2>07 · What this page does <i>not</i> claim (receipts included)</h2>
+<p>First, the record. The ensemble theorem is intact and we verified it: across 3,000 random keys, the first-token distribution matched the model’s (total-variation gap 0.018–0.020, vs. 0.027–0.030 for equally many true-dice samples — both are sampling noise). My original objections — “steering off the globally optimal path,” “coherence loss,” “a hidden statistical pattern regularizing outputs” — <b>do not survive</b>: per-step preservation composes into whole-sequence preservation by the chain rule, sampling has no “optimal path” to leave, and a key-free visible pattern would contradict undetectability (anyone could detect and scrub it). Nothing here refutes the explainer: its per-step story is correct and its charts are honest.</p>
+<p>What changes is the quantifier. Every result above lives <i>inside</i> a fixed key — the conditional world a user actually inhabits — and concerns windowed schemes, which is what deployed systems use: full-prefix hashing avoids within-generation collisions but makes detection brittle (one early edit desynchronizes every later seed), so real schemes hash a bounded window <i>for</i> robustness, and the window is precisely the collision surface. Window length is a dial trading edit-robustness against replay distortion.</p>
+<p>Honest limits of the toy: magnitudes do not transfer to real LLMs. Our “smooth” regime hard-codes \(\varepsilon\!\le\!0.15\); a real model’s \(\varepsilon\) at a revisited window varies enormously, and Theorem C only promises locking <i>where \(\varepsilon\) is small</i> — plausibly templates, lists, code boilerplate, formulaic prose. Where that happens in real models is an empirical question, not a mathematical one. Our toy also under-counts natural language’s collision surface (function-word \(k\)-grams repeat constantly), which cuts both ways: baseline collision rates and mitigation costs are both understated here. And repetition damages detection too — replayed windows contribute duplicated, non-independent evidence — which is partly why production schemes already defend against it.</p>
+<p>Those defenses are the final exhibit: <b>every one of them pays.</b> Repeated-context skipping (SynthID-style) restored our baseline exactly (distinct-3 back to 0.999) at 2% unwatermarked steps in-toy — more in real text. Per-turn key rotation zeroed the echo but multiplies detection’s key search — and it is not hypothetical: position-indexed key sequences with a random offset per generation (Kuditipudi et al.) sidestep content-keyed collisions and restore inter-generation diversity, priced as a finite key budget (distortion-freeness holds only up to a total generation budget, after which the sequence wraps and reuse returns) and a heavier, alignment-based detector. The general form of the dial: inter-generation diversity equals exactly the generation-time entropy the key does not determine — and every bit of it is a bit the detector must search or be told. Entropy pooling (Christ–Gunn–Zamir) restores cross-request diversity by spending gathered entropy before going pseudorandom. The existence of these countermeasures in the literature is itself the concession: the pressure point is real. The honest summary is not “watermarking costs quality” — it is that <b>{detectability, edit-robustness, inter-generation diversity, practical distortion-freeness} form a trade-off set, and no scheme maxes all four.</b> “Zero quality loss” prices only the first axis of a four-axis object.</p>
+
+<h2>08 · Reproducibility</h2>
+<p class="note">In-page demos: order-3 / windowed toy Markov models (hard regime V=40, S=6, α=0.7, k=m=3; smooth regime V=200, S=20, α=2.0, k=2, distribution = 0.85·f(last 2) + 0.15·g(last 5)), exponential-race decoder, PRF = string-hash → sfc32 (the offline runs use BLAKE2b → PCG64; behavior is qualitatively identical and all charted numbers come from the offline runs, N=30–300). Tokens are rendered as pseudo-words for readability. The full Python simulation:</p>
+<details><summary>sim.py (offline experiments)</summary><div><pre>&quot;&quot;&quot;
+Toy autoregressive model + distortion-free (Aaronson/Gumbel-style) watermark.
+Question: does windowed hash seeding (seed = PRF(key, last-k tokens)) create
+self-reinforcing repetition that true randomness does not?
+
+Regimes:
+  A &quot;hard&quot;:   model order m == watermark window k  (same k-gram =&gt; same dist + same randomness)
+  B &quot;smooth&quot;: dist mostly determined by last 2 tokens (85%) + perturbation from last 5 (15%),
+              watermark window k=2. Models the smoothness of real LMs in context.
+
+Methods:
+  random   : fresh RNG each step (baseline)
+  wm       : r = PRF(key, last-k tokens); token = argmax log(u_i)/p_i  (distortion-free per fresh draw)
+  wm_skip  : like wm, but if the k-gram already occurred in this sequence, fall back to fresh RNG
+             (SynthID-style repeated-context skip). Tracks watermarked-step fraction.
+&quot;&quot;&quot;
+import hashlib
+import numpy as np
+from functools import lru_cache
+
+V = 200          # vocab size
+S = 20           # support size per context
+
+# ---------- toy model ----------
+
+def _rng_from(*parts):
+    h = hashlib.blake2b(&quot;|&quot;.join(map(str, parts)).encode(), digest_size=8).digest()
+    return np.random.default_rng(int.from_bytes(h, &quot;big&quot;))
+
+class ToyLM:
+    def __init__(self, model_seed, alpha, regime):
+        self.seed = model_seed
+        self.alpha = alpha
+        self.regime = regime  # &#x27;hard&#x27; (m=3) or &#x27;smooth&#x27;
+        self._cache = {}
+
+    def dist(self, seq_tail):
+        &quot;&quot;&quot;conditional distribution given enough trailing tokens.
+        returns (support ndarray[S], probs ndarray[S])&quot;&quot;&quot;
+        if self.regime == &quot;hard&quot;:
+            ctx = tuple(seq_tail[-3:])
+            key = (&quot;h&quot;, ctx)
+            if key in self._cache:
+                return self._cache[key]
+            rng = _rng_from(self.seed, &quot;h&quot;, ctx)
+            support = rng.choice(V, size=S, replace=False)
+            probs = rng.dirichlet(np.full(S, self.alpha))
+            self._cache[key] = (support, probs)
+            return support, probs
+        else:  # smooth: support+base from last2, perturbation from last5
+            c2 = tuple(seq_tail[-2:])
+            c5 = tuple(seq_tail[-5:])
+            key = (&quot;s&quot;, c2, c5)
+            if key in self._cache:
+                return self._cache[key]
+            k2 = (&quot;base&quot;, c2)
+            if k2 in self._cache:
+                support, base = self._cache[k2]
+            else:
+                rng = _rng_from(self.seed, &quot;s2&quot;, c2)
+                support = rng.choice(V, size=S, replace=False)
+                base = rng.dirichlet(np.full(S, self.alpha))
+                self._cache[k2] = (support, base)
+            rng5 = _rng_from(self.seed, &quot;s5&quot;, c5)
+            pert = rng5.dirichlet(np.full(S, self.alpha))
+            probs = 0.85 * base + 0.15 * pert
+            probs = probs / probs.sum()
+            self._cache[key] = (support, probs)
+            return support, probs
+
+def prf_uniforms(wm_key, kgram, n=S):
+    rng = _rng_from(&quot;prf&quot;, wm_key, kgram)
+    return rng.random(n)
+
+# ---------- generation ----------
+
+def generate(model, T, method, wm_key, run_rng, prompt, k):
+    seq = list(prompt)
+    seen_kgrams = set(tuple(seq[i:i+k]) for i in range(len(seq)-k+1))
+    n_wm_steps = 0
+    n_steps = 0
+    # collision bookkeeping: kgram -&gt; last chosen next token
+    last_next = {}
+    collisions = 0
+    repeats_on_collision = 0
+    # theoretical repeat baseline accumulator (sum p^2 at collision steps)
+    sum_p2_at_coll = 0.0
+    for _ in range(T):
+        support, probs = model.dist(seq)
+        kg = tuple(seq[-k:])
+        is_coll = kg in last_next
+        use_wm = False
+        if method == &quot;random&quot;:
+            u = run_rng.random(S)
+        elif method == &quot;wm&quot;:
+            u = prf_uniforms(wm_key, kg); use_wm = True
+        elif method == &quot;wm_skip&quot;:
+            if kg in seen_kgrams and is_coll:
+                u = run_rng.random(S)
+            else:
+                u = prf_uniforms(wm_key, kg); use_wm = True
+        idx = int(np.argmax(np.log(u) / probs))
+        tok = int(support[idx])
+        if is_coll:
+            collisions += 1
+            sum_p2_at_coll += float(np.sum(probs**2))
+            if tok == last_next[kg]:
+                repeats_on_collision += 1
+        last_next[kg] = tok
+        seq.append(tok)
+        seen_kgrams.add(tuple(seq[-k:]))
+        n_steps += 1
+        n_wm_steps += int(use_wm)
+    return dict(seq=seq, collisions=collisions,
+                repeats=repeats_on_collision,
+                p2=sum_p2_at_coll,
+                wm_frac=n_wm_steps / max(n_steps, 1))
+
+# ---------- metrics ----------
+
+def distinct_n(seq, n):
+    grams = [tuple(seq[i:i+n]) for i in range(len(seq)-n+1)]
+    return len(set(grams)) / max(len(grams), 1)
+
+def distinct_n_curve(seq, n, checkpoints):
+    seen = set(); out = []
+    grams = [tuple(seq[i:i+n]) for i in range(len(seq)-n+1)]
+    cnt = 0
+    cps = iter(checkpoints)
+    nxt = next(cps, None)
+    for i, g in enumerate(grams, 1):
+        seen.add(g); cnt = i
+        if nxt is not None and i &gt;= nxt:
+            out.append(len(seen)/cnt)
+            nxt = next(cps, None)
+    while len(out) &lt; len(checkpoints):
+        out.append(len(seen)/max(cnt,1))
+    return out
+
+def is_looping(seq, tail=200, max_period=400):
+    a = seq[-tail:]
+    for p in range(1, max_period+1):
+        if len(seq) &lt; tail + p: break
+        b = seq[-tail-p:-p]
+        if a == b:
+            return True
+    return False
+
+def shared_ngram_coverage(t1, t2, n=6):
+    &quot;&quot;&quot;fraction of turn-2 tokens covered by an n-gram appearing verbatim in turn 1&quot;&quot;&quot;
+    g1 = set(tuple(t1[i:i+n]) for i in range(len(t1)-n+1))
+    covered = np.zeros(len(t2), dtype=bool)
+    for i in range(len(t2)-n+1):
+        if tuple(t2[i:i+n]) in g1:
+            covered[i:i+n] = True
+    return covered.mean() if len(t2) else 0.0
+
+# ---------- experiments ----------
+
+def exp_single(regime, k, alphas, T, N, methods=(&quot;random&quot;,&quot;wm&quot;,&quot;wm_skip&quot;)):
+    checkpoints = [100,200,400,600,800,1000,1200]
+    res = {}
+    for alpha in alphas:
+        for method in methods:
+            rr = dict(coll=[], rep=[], p2=[], loop=[], d3=[], curve=[], wmfrac=[], first_coll=[])
+            for r in range(N):
+                model = ToyLM(model_seed=f&quot;m{r}&quot;, alpha=alpha, regime=regime)
+                run_rng = np.random.default_rng(10_000 + r)
+                prompt_rng = np.random.default_rng(20_000 + r)
+                prompt = list(prompt_rng.integers(0, V, size=6))
+                out = generate(model, T, method, wm_key=f&quot;key{r}&quot;, run_rng=run_rng,
+                               prompt=prompt, k=k)
+                seq = out[&quot;seq&quot;]
+                rr[&quot;coll&quot;].append(out[&quot;collisions&quot;])
+                rr[&quot;rep&quot;].append(out[&quot;repeats&quot;]/out[&quot;collisions&quot;] if out[&quot;collisions&quot;] else np.nan)
+                rr[&quot;p2&quot;].append(out[&quot;p2&quot;]/out[&quot;collisions&quot;] if out[&quot;collisions&quot;] else np.nan)
+                rr[&quot;loop&quot;].append(is_looping(seq))
+                rr[&quot;d3&quot;].append(distinct_n(seq, 3))
+                rr[&quot;curve&quot;].append(distinct_n_curve(seq, 3, checkpoints))
+                rr[&quot;wmfrac&quot;].append(out[&quot;wm_frac&quot;])
+            res[(alpha, method)] = {kk: (np.nanmean(vv, axis=0) if kk==&quot;curve&quot; else float(np.nanmean(vv))) for kk, vv in rr.items()}
+    return res, checkpoints
+
+def exp_multiturn(alpha, T1, T2, N, quote=True, key_mode=&quot;fixed&quot;):
+    &quot;&quot;&quot;smooth regime, k=2. key_mode: fixed | per_turn ; returns mean cross-turn 6-gram coverage&quot;&quot;&quot;
+    cov = {&quot;random&quot;: [], &quot;wm&quot;: []}
+    for r in range(N):
+        model = ToyLM(model_seed=f&quot;mt{r}&quot;, alpha=alpha, regime=&quot;smooth&quot;)
+        prompt_rng = np.random.default_rng(30_000 + r)
+        prompt = list(prompt_rng.integers(0, V, size=6))
+        for method in (&quot;random&quot;,&quot;wm&quot;):
+            run_rng = np.random.default_rng(40_000 + r)
+            key1 = f&quot;K{r}&quot;
+            o1 = generate(model, T1, method, key1, run_rng, prompt, k=2)
+            t1 = o1[&quot;seq&quot;][len(prompt):]
+            # user message: quotes 3 spans of length 4 from turn1 (+ a little noise)
+            urng = np.random.default_rng(50_000 + r)
+            if quote:
+                spans = []
+                for _ in range(3):
+                    s = int(urng.integers(0, len(t1)-4))
+                    spans.extend(t1[s:s+4])
+                user = spans + list(urng.integers(0, V, size=4))
+            else:
+                user = list(urng.integers(0, V, size=16))
+            ctx = o1[&quot;seq&quot;] + user
+            key2 = key1 if key_mode == &quot;fixed&quot; else f&quot;K{r}b&quot;
+            o2 = generate(model, T2, method, key2, run_rng, ctx, k=2)
+            t2 = o2[&quot;seq&quot;][len(ctx):]
+            cov[method].append(shared_ngram_coverage(t1, t2, n=6))
+    return {m: float(np.mean(v)) for m, v in cov.items()}
+
+def exp_sanity(alpha, n_keys=3000):
+    &quot;&quot;&quot;distortion-freeness across keys: TV distance of first-token dist (hard regime)&quot;&quot;&quot;
+    model = ToyLM(model_seed=&quot;sanity&quot;, alpha=alpha, regime=&quot;hard&quot;)
+    prompt = [1,2,3,4,5,6]
+    support, probs = model.dist(prompt)
+    # wm across keys
+    counts_wm = np.zeros(S); counts_rd = np.zeros(S)
+    rng = np.random.default_rng(0)
+    for i in range(n_keys):
+        u = prf_uniforms(f&quot;sk{i}&quot;, tuple(prompt[-3:]))
+        counts_wm[int(np.argmax(np.log(u)/probs))] += 1
+        u2 = rng.random(S)
+        counts_rd[int(np.argmax(np.log(u2)/probs))] += 1
+    tv_wm = 0.5*np.abs(counts_wm/n_keys - probs).sum()
+    tv_rd = 0.5*np.abs(counts_rd/n_keys - probs).sum()
+    return float(tv_wm), float(tv_rd)
+
+if __name__ == &quot;__main__&quot;:
+    import json, time
+    t0 = time.time()
+    out = {}
+
+    out[&quot;sanity&quot;] = {str(a): exp_sanity(a) for a in (0.3, 2.0)}
+    print(&quot;sanity done&quot;, time.time()-t0)
+
+    hard, cps = exp_single(&quot;hard&quot;, k=3, alphas=(0.05,0.3,2.0), T=1200, N=30)
+    out[&quot;hard&quot;] = {f&quot;{a}|{m}&quot;: {kk:(list(map(float,vv)) if hasattr(vv,&#x27;__len__&#x27;) else vv) for kk,vv in d.items()}
+                   for (a,m), d in hard.items()}
+    out[&quot;checkpoints&quot;] = cps
+    print(&quot;hard done&quot;, time.time()-t0)
+
+    smooth, _ = exp_single(&quot;smooth&quot;, k=2, alphas=(0.3,2.0), T=1200, N=30)
+    out[&quot;smooth&quot;] = {f&quot;{a}|{m}&quot;: {kk:(list(map(float,vv)) if hasattr(vv,&#x27;__len__&#x27;) else vv) for kk,vv in d.items()}
+                     for (a,m), d in smooth.items()}
+    print(&quot;smooth done&quot;, time.time()-t0)
+
+    out[&quot;multiturn&quot;] = {
+        &quot;quote_fixedkey&quot;: exp_multiturn(2.0, 400, 400, 30, quote=True,  key_mode=&quot;fixed&quot;),
+        &quot;quote_perturn&quot;:  exp_multiturn(2.0, 400, 400, 30, quote=True,  key_mode=&quot;per_turn&quot;),
+        &quot;noquote_fixed&quot;:  exp_multiturn(2.0, 400, 400, 30, quote=False, key_mode=&quot;fixed&quot;),
+    }
+    print(&quot;multiturn done&quot;, time.time()-t0)
+
+    with open(&quot;/home/claude/wm_exp/results.json&quot;,&quot;w&quot;) as f:
+        json.dump(out, f, indent=1)
+    print(&quot;TOTAL&quot;, time.time()-t0)
+</pre></div></details>
+<p class="note">Written by BluePill (푸른알약) with Claude Fable 5 (Anthropic), August 2026, in response to the interactive explainer “Why Watermarking Doesn’t Affect Quality.” Errors are ours; corrections welcome — that is what this page is for.</p>
+
+</div>
+<script>
+// ---- deterministic PRNG from strings (cyrb128 -> sfc32) ----
+function cyrb128(str){let h1=1779033703,h2=3144134277,h3=1013904242,h4=2773480762;
+for(let i=0,k;i<str.length;i++){k=str.charCodeAt(i);
+h1=h2^Math.imul(h1^k,597399067);h2=h3^Math.imul(h2^k,2869860233);
+h3=h4^Math.imul(h3^k,951274213);h4=h1^Math.imul(h4^k,2716044179);}
+h1=Math.imul(h3^(h1>>>18),597399067);h2=Math.imul(h4^(h2>>>22),2869860233);
+h3=Math.imul(h1^(h3>>>17),951274213);h4=Math.imul(h2^(h4>>>19),2716044179);
+return [(h1^h2^h3^h4)>>>0,(h2^h1)>>>0,(h3^h1)>>>0,(h4^h1)>>>0];}
+function sfc32(a,b,c,d){return function(){a>>>=0;b>>>=0;c>>>=0;d>>>=0;
+let t=(a+b)|0;a=b^b>>>9;b=c+(c<<3)|0;c=(c<<21|c>>>11);d=d+1|0;t=t+d|0;c=c+t|0;
+return (t>>>0)/4294967296;}}
+function rngFrom(){const s=cyrb128(Array.prototype.join.call(arguments,'|'));return sfc32(s[0],s[1],s[2],s[3]);}
+
+// ---- gamma / dirichlet (Marsaglia-Tsang) ----
+function gammaSample(rng,alpha){
+  if(alpha<1){const u=Math.max(rng(),1e-12);return gammaSample(rng,alpha+1)*Math.pow(u,1/alpha);}
+  const d=alpha-1/3,c=1/Math.sqrt(9*d);
+  for(;;){let x,v;
+    do{const u1=Math.max(rng(),1e-12),u2=rng();
+       x=Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);v=1+c*x;}while(v<=0);
+    v=v*v*v;const u3=rng();
+    if(u3<1-0.0331*x*x*x*x)return d*v;
+    if(Math.log(Math.max(u3,1e-12))<0.5*x*x+d*(1-v+Math.log(v)))return d*v;}}
+function dirichlet(rng,S,alpha){const g=new Array(S);let s=0;
+for(let i=0;i<S;i++){const x=gammaSample(rng,alpha);g[i]=x;s+=x;}
+for(let i=0;i<S;i++)g[i]/=s;return g;}
+function sampleSupport(rng,V,S){const arr=new Array(V);for(let i=0;i<V;i++)arr[i]=i;
+for(let i=0;i<S;i++){const j=i+Math.floor(rng()*(V-i));const t=arr[i];arr[i]=arr[j];arr[j]=t;}
+return arr.slice(0,S);}
+
+// ---- toy models ----
+const HARD={V:40,S:6,alpha:0.7,k:3};
+const SMOOTH={V:200,S:20,alpha:2.0,k:2};
+function hardDist(seed,ctx){const rng=rngFrom('m',seed,'h',ctx.join(','));
+return {sup:sampleSupport(rng,HARD.V,HARD.S),probs:dirichlet(rng,HARD.S,HARD.alpha)};}
+function smoothDist(seed,c2,c5){
+  const r2=rngFrom('m',seed,'s2',c2.join(','));
+  const sup=sampleSupport(r2,SMOOTH.V,SMOOTH.S);
+  const base=dirichlet(r2,SMOOTH.S,SMOOTH.alpha);
+  const r5=rngFrom('m',seed,'s5',c5.join(','));
+  const pert=dirichlet(r5,SMOOTH.S,SMOOTH.alpha);
+  let z=0;const probs=new Array(SMOOTH.S);
+  for(let i=0;i<SMOOTH.S;i++){probs[i]=0.85*base[i]+0.15*pert[i];z+=probs[i];}
+  for(let i=0;i<SMOOTH.S;i++)probs[i]/=z;
+  return {sup,probs};}
+
+// ---- decoders: exponential race (Aaronson) ----
+function pickRace(probs,u){let best=0,bv=Infinity;
+for(let i=0;i<probs.length;i++){const E=-Math.log(Math.max(u[i],1e-15));
+const v=E/Math.max(probs[i],1e-15);if(v<bv){bv=v;best=i;}}return best;}
+function prfU(key,kg,S){const rng=rngFrom('prf',key,kg.join(','));
+const u=new Array(S);for(let i=0;i<S;i++)u[i]=rng();return u;}
+function diceU(S,rng){const u=new Array(S);for(let i=0;i<S;i++)u[i]=rng?rng():Math.random();return u;}
+
+// ---- generation: hard regime (demos 1 & 3) ----
+// mode: 'key' | 'dice'. Returns generated tokens + lock info + distinct-3 curve.
+function genHard(modelSeed,key,mode,T,prompt,diceRng){
+  const k=HARD.k,seq=prompt.slice(),seen=new Map();
+  let lockAt=null,lockBack=null;
+  const grams=new Set();const curveX=[],curveY=[];
+  for(let t=0;t<T;t++){
+    const kg=seq.slice(-k);const kgs=kg.join(',');
+    if(lockAt===null&&seen.has(kgs)){if(mode==='key'){lockAt=t;lockBack=seen.get(kgs);}}
+    if(!seen.has(kgs))seen.set(kgs,t);
+    const {sup,probs}=hardDist(modelSeed,kg);
+    const u=(mode==='key')?prfU(key,kg,HARD.S):diceU(HARD.S,diceRng);
+    seq.push(sup[pickRace(probs,u)]);
+    if(seq.length>=3)grams.add(seq.slice(-3).join(','));
+    if((t+1)%25===0){curveX.push(t+1);curveY.push(grams.size/(t+1));}
+  }
+  return {toks:seq.slice(prompt.length),lockAt,lockBack,
+          period:lockAt!==null?lockAt-lockBack:null,curveX,curveY};}
+
+// ---- generation: smooth regime two turns (demo: echo) ----
+// mode: 'fixed' | 'perturn' | 'dice'
+function genEcho(world,mode,T1,T2){
+  const modelSeed='w'+world;
+  const prng=rngFrom('prompt',world);
+  const prompt=[];for(let i=0;i<6;i++)prompt.push(Math.floor(prng()*SMOOTH.V));
+  const key1='K'+world,key2=(mode==='perturn')?('K'+world+'b'):key1;
+  const dice=rngFrom('dice',world,Math.floor(Math.random()*1e9));
+  function step(seq,key){
+    const c2=seq.slice(-2),c5=seq.slice(-5);
+    const {sup,probs}=smoothDist(modelSeed,c2,c5);
+    const u=(mode==='dice')?diceU(SMOOTH.S,dice):prfU(key,c2,SMOOTH.S);
+    seq.push(sup[pickRace(probs,u)]);}
+  const seq=prompt.slice();
+  for(let t=0;t<T1;t++)step(seq,key1);
+  const t1=seq.slice(prompt.length);
+  const urng=rngFrom('user',world);
+  for(let i=0;i<10;i++)seq.push(Math.floor(urng()*SMOOTH.V));
+  const preLen=seq.length;
+  for(let t=0;t<T2;t++)step(seq,key2);
+  const t2=seq.slice(preLen);
+  // coverage of t2 by verbatim 5-grams of t1
+  const n=5,g1=new Set();
+  for(let i=0;i+n<=t1.length;i++)g1.add(t1.slice(i,i+n).join(','));
+  const covered=new Array(t2.length).fill(false);
+  for(let i=0;i+n<=t2.length;i++)if(g1.has(t2.slice(i,i+n).join(',')))
+    for(let j=i;j<i+n;j++)covered[j]=true;
+  const coverage=covered.reduce((a,b)=>a+(b?1:0),0)/Math.max(t2.length,1);
+  return {t1,t2,covered,coverage};}
+
+// ---- pseudo-word rendering ----
+const CON=['b','d','k','l','m','n','p','r','s','t'],VOW=['a','e','i','o','u'];
+function syl(i){return CON[i%10]+VOW[Math.floor(i/10)%5];}
+function word(id,V){const a=syl(id%50),b=syl((id*7+13)%50);return a+b;}
+
+
+
+</script>
+<script>
+// ---------- tiny SVG chart helpers ----------
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function lineChart(el,series,opt){
+  const W=680,H=300,L=52,R=14,T=16,B=44;
+  const xs=series.flatMap(s=>s.x),ys=series.flatMap(s=>s.y);
+  const xmin=opt.xmin!==undefined?opt.xmin:Math.min.apply(null,xs);
+  const xmax=opt.xmax!==undefined?opt.xmax:Math.max.apply(null,xs);
+  const ymin=opt.ymin!==undefined?opt.ymin:0,ymax=opt.ymax!==undefined?opt.ymax:1;
+  const X=v=>L+(v-xmin)/(xmax-xmin)*(W-L-R),Y=v=>T+(1-(v-ymin)/(ymax-ymin))*(H-T-B);
+  let g='';
+  for(let i=0;i<=4;i++){const yv=ymin+(ymax-ymin)*i/4;
+    g+='<line x1="'+L+'" y1="'+Y(yv)+'" x2="'+(W-R)+'" y2="'+Y(yv)+'" stroke="#eee6d8"/>'
+     +'<text x="'+(L-6)+'" y="'+(Y(yv)+4)+'" text-anchor="end" font-size="11" fill="#8a8378">'+yv.toFixed(2)+'</text>';}
+  for(let i=0;i<=4;i++){const xv=xmin+(xmax-xmin)*i/4;
+    g+='<text x="'+X(xv)+'" y="'+(H-B+18)+'" text-anchor="middle" font-size="11" fill="#8a8378">'+Math.round(xv)+'</text>';}
+  series.forEach(s=>{
+    let d='';s.x.forEach((x,i)=>{d+=(i?'L':'M')+X(x).toFixed(1)+' '+Y(s.y[i]).toFixed(1)+' ';});
+    g+='<path d="'+d+'" fill="none" stroke="'+s.color+'" stroke-width="2.4"/>';});
+  let lg='';series.forEach((s,i)=>{lg+='<rect x="'+(L+8+i*175)+'" y="'+(H-16)+'" width="14" height="4" fill="'+s.color+'"/>'
+   +'<text x="'+(L+26+i*175)+'" y="'+(H-11)+'" font-size="11.5" fill="#555">'+esc(s.name)+'</text>';});
+  g+='<text x="'+((L+W-R)/2)+'" y="'+(H-B+34)+'" text-anchor="middle" font-size="11.5" fill="#8a8378">'+esc(opt.xlabel||'')+'</text>';
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'">'+g+lg+'</svg>';}
+function barChart(el,groups,series,opt){
+  const W=680,H=280,L=52,R=14,T=16,B=56,ymax=opt.ymax||1;
+  const Y=v=>T+(1-v/ymax)*(H-T-B);
+  const gw=(W-L-R)/groups.length,bw=Math.min(46,(gw-24)/series.length);
+  let g='';
+  for(let i=0;i<=4;i++){const yv=ymax*i/4;
+    g+='<line x1="'+L+'" y1="'+Y(yv)+'" x2="'+(W-R)+'" y2="'+Y(yv)+'" stroke="#eee6d8"/>'
+     +'<text x="'+(L-6)+'" y="'+(Y(yv)+4)+'" text-anchor="end" font-size="11" fill="#8a8378">'+yv.toFixed(2)+'</text>';}
+  groups.forEach((grp,gi)=>{
+    const cx=L+gw*gi+gw/2;
+    series.forEach((s,si)=>{
+      const x=cx-(series.length*bw)/2+si*bw+2,v=s.values[gi];
+      g+='<rect x="'+x+'" y="'+Y(v)+'" width="'+(bw-4)+'" height="'+(Y(0)-Y(v))+'" fill="'+s.color+'" rx="3"/>'
+       +'<text x="'+(x+(bw-4)/2)+'" y="'+(Y(v)-5)+'" text-anchor="middle" font-size="10.5" fill="#555">'+(v<0.005?'0':v.toFixed(2))+'</text>';});
+    const words=String(grp).split(' ');
+    words.forEach((w,wi)=>{g+='<text x="'+cx+'" y="'+(H-B+16+wi*13)+'" text-anchor="middle" font-size="11" fill="#6b6459">'+esc(w)+'</text>';});});
+  let lg='';series.forEach((s,i)=>{lg+='<rect x="'+(L+8+i*150)+'" y="'+(H-13)+'" width="12" height="12" fill="'+s.color+'" rx="2"/>'
+   +'<text x="'+(L+25+i*150)+'" y="'+(H-3)+'" font-size="11.5" fill="#555">'+esc(s.name)+'</text>';});
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'">'+g+lg+'</svg>';}
+
+// ---------- embedded offline results ----------
+const CURVE={x:[100,200,400,600,800,1000,1200],
+ dice:[1,1,1,0.999,0.999,0.999,0.999],
+ key:[0.967,0.943,0.727,0.511,0.390,0.312,0.260],
+ skip:[1,1,1,1,0.999,0.999,0.999]};
+const TCOLL={"q": [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95], "wm": [142.0, 221.9, 274.0, 332.20000000000005, 382.25, 415.7, 459.24999999999994, 498.8, 529.1, 573.0, 621.35, 652.4, 699.0, 744.0, 789.5, 832.8000000000003, 948.6, 1073.4, 1225.0], "rd": [158.70000000000002, 212.20000000000002, 268.0, 321.0, 357.5, 403.90000000000003, 437.65, 483.0, 521.6000000000001, 567.0, 605.45, 633.4, 682.0, 721.3, 798.75, 853.4000000000001, 919.15, 1016.1, 1182.5500000000002]};
+const AMBER='#d97706',BLUE='#39648f',GREEN='#3e7d55';
+
+lineChart(document.getElementById('chart-tcoll'),
+ [{name:'fresh dice',color:BLUE,x:TCOLL.rd,y:TCOLL.q.map(q=>q/100)},
+  {name:'fixed key',color:AMBER,x:TCOLL.wm,y:TCOLL.q.map(q=>q/100)}],
+ {ymin:0,ymax:1,xmin:0,xlabel:'first window-recurrence time (steps)'});
+lineChart(document.getElementById('chart-curve'),
+ [{name:'fresh dice',color:BLUE,x:CURVE.x,y:CURVE.dice},
+  {name:'fixed key',color:AMBER,x:CURVE.x,y:CURVE.key},
+  {name:'key + repeat-skip',color:GREEN,x:CURVE.x,y:CURVE.skip}],
+ {ymin:0,ymax:1,xmin:0,xlabel:'generation length (tokens)'});
+barChart(document.getElementById('chart-repeat'),
+ ['low entropy (α=0.3)','high entropy (α=2.0)'],
+ [{name:'fresh dice',color:BLUE,values:[0.133,0.047]},
+  {name:'fixed key',color:AMBER,values:[0.997,0.998]}],
+ {ymax:1.1});
+
+// ---------- demo 1: regenerate ----------
+(function(){
+  const P=[3,17,8,25,1,12];let keyN=1,count=0,lastD=null,lastK=null;
+  const rndWorld='demoA';
+  function run(){
+    count++;
+    const d=genHard(rndWorld,'K'+keyN,'dice',20,P).toks.map(t=>word(t)).join(' ');
+    const k=genHard(rndWorld,'K'+keyN,'key',20,P).toks.map(t=>word(t)).join(' ');
+    document.getElementById('a-dice').textContent=d;
+    document.getElementById('a-keyout').textContent=k;
+    const bd=document.getElementById('a-bd'),bk=document.getElementById('a-bk');
+    if(lastD!==null){bd.textContent=(d===lastD)?'identical to last run':'differs from last run';bd.className='badge '+((d===lastD)?'same':'diff');
+      bk.textContent=(k===lastK)?'identical to last run':'differs from last run';bk.className='badge '+((k===lastK)?'same':'diff');}
+    lastD=d;lastK=k;
+    document.getElementById('a-count').textContent='regeneration #'+count;}
+  document.getElementById('a-btn').onclick=run;
+  document.getElementById('a-key').onclick=function(){keyN++;lastD=null;lastK=null;count=0;
+    document.getElementById('a-bd').textContent='';document.getElementById('a-bk').textContent='';run();};
+  run();})();
+
+// ---------- demo 2: lock ----------
+(function(){
+  let world=1;
+  function run(){
+    const pr=[];const r=rngFrom('bp',world);for(let i=0;i<6;i++)pr.push(Math.floor(r()*HARD.V));
+    const gk=genHard('bw'+world,'BK'+world,'key',1200,pr);
+    const gd=genHard('bw'+world,'BK'+world,'dice',1200,pr);
+    lineChart(document.getElementById('chart-lock'),
+     [{name:'fresh dice (this run)',color:BLUE,x:gd.curveX,y:gd.curveY},
+      {name:'fixed key (this run)',color:AMBER,x:gk.curveX,y:gk.curveY}],
+     {ymin:0,ymax:1,xmin:0,xlabel:'generation length (tokens) — distinct 3-gram ratio'});
+    const st=document.getElementById('b-status');
+    const tx=document.getElementById('b-text');
+    if(gk.lockAt!==null){
+      st.textContent='world #'+world+': key run locked at step '+gk.lockAt+' into a cycle of period '+gk.period+' — the dice run never locked.';
+      const a=Math.max(0,gk.lockBack-12),b=Math.min(gk.toks.length,gk.lockAt+2*gk.period);
+      let h='… ';
+      for(let i=a;i<b;i++){
+        let cls='w';if(i>=gk.lockBack&&i<gk.lockAt)cls+=' first';if(i>=gk.lockAt)cls+=' hit';
+        h+='<span class="'+cls+'">'+word(gk.toks[i])+'</span> ';}
+      tx.innerHTML=h+' …';
+    }else{st.textContent='world #'+world+': no recurrence within 1,200 steps this time — try another world.';
+      tx.textContent=gk.toks.slice(0,120).map(t=>word(t)).join(' ')+' …';}
+  }
+  document.getElementById('b-btn').onclick=run;
+  document.getElementById('b-world').onclick=function(){world++;run();};
+  run();})();
+
+// ---------- demo 3: echo ----------
+(function(){
+  let world=1,mode='fixed';
+  const btns={fixed:document.getElementById('c-fixed'),perturn:document.getElementById('c-perturn'),dice:document.getElementById('c-dice')};
+  function run(){
+    Object.keys(btns).forEach(m=>{btns[m].className='btn '+(m===mode?'on':'sec');});
+    const e=genEcho(world,mode,450,450);
+    document.getElementById('c-t1').textContent=e.t1.map(t=>word(t)).join(' ');
+    let h='';
+    e.t2.forEach((t,i)=>{h+='<span class="w'+(e.covered[i]?' hit':'')+'">'+word(t)+'</span> ';});
+    document.getElementById('c-t2').innerHTML=h;
+    document.getElementById('c-cov').textContent=(100*e.coverage).toFixed(1)+'% verbatim echo';}
+  Object.keys(btns).forEach(m=>{btns[m].onclick=function(){mode=m;run();};});
+  document.getElementById('c-world').onclick=function(){world++;run();};
+  run();})();
+</script>
+</body></html>
